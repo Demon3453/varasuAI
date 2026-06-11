@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VarasuAI — Family Inheritance Intelligence</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">⚖️ VarasuAI</div>
+            <p class="tagline">Family Inheritance Intelligence Agent</p>
+            <p class="subtitle">Understand your legal rights. Know your fair share. Get peace.</p>
+        </header>
+
+        <div class="form-card">
+            <h2>Tell us about your situation</h2>
+            <p class="form-desc">Everything you share is private and used only to analyze your case.</p>
+
+            <form id="inheritanceForm">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Name of Deceased</label>
+                        <input type="text" id="deceased_name" placeholder="e.g. Rajan Kumar" required>
+                    </div>
+                    <div class="form-group">
+                        <label>State</label>
+                        <select id="state" required>
+                            <option value="">Select State</option>
+                            <option>Tamil Nadu</option>
+                            <option>Maharashtra</option>
+                            <option>Karnataka</option>
+                            <option>Uttar Pradesh</option>
+                            <option>West Bengal</option>
+                            <option>Gujarat</option>
+                            <option>Rajasthan</option>
+                            <option>Kerala</option>
+                            <option>Andhra Pradesh</option>
+                            <option>Telangana</option>
+                            <option>Punjab</option>
+                            <option>Haryana</option>
+                            <option>Delhi</option>
+                            <option>Other</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Religion</label>
+                        <select id="religion" required>
+                            <option value="">Select Religion</option>
+                            <option>Hindu</option>
+                            <option>Muslim</option>
+                            <option>Christian</option>
+                            <option>Sikh</option>
+                            <option>Other</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Property Type</label>
+                        <select id="property_type" required>
+                            <option value="">Select Type</option>
+                            <option>Agricultural Land</option>
+                            <option>Residential Property</option>
+                            <option>Commercial Property</option>
+                            <option>Multiple Properties</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Approximate Property Value</label>
+                        <input type="text" id="property_value" placeholder="e.g. 50 Lakhs">
+                    </div>
+                    <div class="form-group">
+                        <label>Is there a Will?</label>
+                        <select id="has_will">
+                            <option value="No">No</option>
+                            <option value="Yes">Yes</option>
+                            <option value="Unknown">Unknown</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group full-width">
+                    <label>Family Members (heirs)</label>
+                    <textarea id="family_members" rows="3" placeholder="e.g. Spouse (alive), 2 sons (alive), 1 daughter (alive), mother (deceased)..." required></textarea>
+                </div>
+
+                <div class="form-group full-width">
+                    <label>Describe the Dispute or Confusion</label>
+                    <textarea id="dispute" rows="3" placeholder="e.g. My uncle claims my sister has no right to the land. We don't know what documents we need..." required></textarea>
+                </div>
+
+                <button type="submit" class="btn-analyze" id="submitBtn">
+                    <span id="btnText">⚖️ Analyze My Case</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('inheritanceForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const btn = document.getElementById('submitBtn');
+            const btnText = document.getElementById('btnText');
+            btn.disabled = true;
+            btnText.innerHTML = '⏳ Analyzing your case...';
+
+            const data = {
+                deceased_name: document.getElementById('deceased_name').value,
+                state: document.getElementById('state').value,
+                religion: document.getElementById('religion').value,
+                property_type: document.getElementById('property_type').value,
+                property_value: document.getElementById('property_value').value,
+                has_will: document.getElementById('has_will').value,
+                family_members: document.getElementById('family_members').value,
+                dispute: document.getElementById('dispute').value
+            };
+
+            try {
+                const response = await fetch('/analyze', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json();
+                
+                if (result.success) {
+                    sessionStorage.setItem('varasuResult', JSON.stringify(result.data));
+                    sessionStorage.setItem('varasuContext', JSON.stringify(data));
+                    window.location.href = '/result';
+                } else {
+                    alert('Analysis failed. Please try again.');
+                    btn.disabled = false;
+                    btnText.innerHTML = '⚖️ Analyze My Case';
+                }
+            } catch(err) {
+                alert('Something went wrong. Please try again.');
+                btn.disabled = false;
+                btnText.innerHTML = '⚖️ Analyze My Case';
+            }
+        });
+    </script>
+</body>
+</html>

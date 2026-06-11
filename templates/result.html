@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VarasuAI — Your Case Analysis</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">⚖️ VarasuAI</div>
+            <p class="tagline">Your Case Analysis</p>
+        </header>
+
+        <div id="results"></div>
+
+        <div class="chat-section">
+            <h2>💬 Ask VarasuAI Anything</h2>
+            <p>Have more questions about your case? Ask below.</p>
+            <div class="chat-box" id="chatBox"></div>
+            <div class="chat-input">
+                <input type="text" id="chatInput" placeholder="e.g. Does my sister really have equal rights?">
+                <button onclick="sendChat()">Send</button>
+            </div>
+        </div>
+
+        <a href="/" class="btn-back">← Analyze Another Case</a>
+    </div>
+
+    <script>
+        const result = JSON.parse(sessionStorage.getItem('varasuResult') || '{}');
+        const context = JSON.parse(sessionStorage.getItem('varasuContext') || '{}');
+
+        function renderResults() {
+            const container = document.getElementById('results');
+            if (!result || Object.keys(result).length === 0) {
+                container.innerHTML = '<p>No results found. <a href="/">Go back</a></p>';
+                return;
+            }
+
+            // Key Insight
+            container.innerHTML += `
+                <div class="insight-card">
+                    <h3>💡 Key Insight</h3>
+                    <p>${result.key_insight}</p>
+                </div>`;
+
+            // Applicable Law
+            container.innerHTML += `
+                <div class="result-card">
+                    <h3>📜 Applicable Law</h3>
+                    <h4>${result.applicable_law}</h4>
+                    <p>${result.law_explanation}</p>
+                </div>`;
+
+            // Shares
+            let sharesHTML = '<div class="result-card"><h3>⚖️ Legal Share Breakdown</h3><div class="shares-grid">';
+            result.shares.forEach(s => {
+                sharesHTML += `
+                    <div class="share-card">
+                        <div class="share-name">${s.name}</div>
+                        <div class="share-relation">${s.relation}</div>
+                        <div class="share-percent">${s.share_percentage}%</div>
+                        <div class="share-basis">${s.legal_basis}</div>
+                    </div>`;
+            });
+            sharesHTML += '</div></div>';
+            container.innerHTML += sharesHTML;
+
+            // Dispute Analysis
+            container.innerHTML += `
+                <div class="result-card dispute-card">
+                    <h3>🔍 Dispute Analysis</h3>
+                    <p>${result.dispute_analysis}</p>
+                </div>`;
+
+            // Documents
+            let docsHTML = '<div class="result-card"><h3>📁 Documents You Need</h3><div class="docs-list">';
+            result.documents_needed.forEach(d => {
+                docsHTML += `
+                    <div class="doc-item ${d.priority}">
+                        <span class="doc-priority">${d.priority.toUpperCase()}</span>
+                        <span class="doc-name">${d.document}</span>
+                        <span class="doc-purpose">${d.purpose}</span>
+                    </div>`;
+            });
+            docsHTML += '</div></div>';
+            container.innerHTML += docsHTML;
+
+            // Next Steps
+            let stepsHTML = '<div class="result-card"><h3>🗺️ Your Resolution Roadmap</h3><div class="steps-list">';
+            result.next_steps.forEach(s => {
+                stepsHTML += `
+                    <div class="step-item">
+                        <div class="step-number">${s.step}</div>
+                        <div class="step-content">
+                            <div class="step-action">${s.action}</div>
+                            <div class="step-where">📍 ${s.where}</div>
+                            <div class="step-bring">📎 Bring: ${s.bring}</div>
+                        </div>
+                    </div>`;
+            });
+            stepsHTML += '</div></div>';
+            container.innerHTML += stepsHTML;
+        }
+
+        async function sendChat() {
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+            if (!message) return;
+
+            const chatBox = document.getElementById('chatBox');
+            chatBox.innerHTML += `<div class="chat-message user">${message}</div>`;
+            input.value = '';
+
+            chatBox.innerHTML += `<div class="chat-message agent" id="typing">Thinking...</div>`;
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            try {
+                const response = await fetch('/chat', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({message, context: {...context, ...result}})
+                });
+                const data = await response.json();
+                document.getElementById('typing').remove();
+                chatBox.innerHTML += `<div class="chat-message agent">${data.response}</div>`;
+                chatBox.scrollTop = chatBox.scrollHeight;
+            } catch(err) {
+                document.getElementById('typing').remove();
+                chatBox.innerHTML += `<div class="chat-message agent">Sorry, something went wrong. Please try again.</div>`;
+            }
+        }
+
+        document.getElementById('chatInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendChat();
+        });
+
+        renderResults();
+    </script>
+</body>
+</html>
